@@ -70,6 +70,18 @@
   .guardando{font-size:12px;color:var(--suave);min-height:15px;margin-top:4px}
   .fase-titulo{font-size:15px;font-weight:800;margin:20px 0 8px;color:var(--texto)}
   .fase-titulo span{color:var(--suave);font-weight:400;font-size:13px}
+  /* Buscadores y refresco */
+  .buscador{width:100%;background:var(--tarjeta);border:1px solid var(--borde);color:var(--texto);
+    border-radius:12px;padding:12px 14px;font-size:16px;margin:0 0 10px;-webkit-appearance:none;appearance:none}
+  .buscador::placeholder{color:var(--suave)}
+  .boton-actualizar{background:var(--tarjeta2);color:var(--texto);border:1px solid var(--dorado);
+    border-radius:12px;padding:10px 16px;font-size:14px;font-weight:700;cursor:pointer;margin-top:10px}
+  .boton-actualizar:active{background:var(--tarjeta)}
+  .resultado-personaje{background:var(--tarjeta);border:1px solid var(--borde);border-radius:14px;
+    padding:12px 14px;margin-bottom:10px}
+  .resultado-nombre{font-size:16px;font-weight:800;margin:0 0 4px}
+  .chip-titulo{cursor:pointer;color:var(--texto);text-align:left}
+  .sin-resultados{color:var(--suave);font-size:14px;padding:8px 2px 14px}
 </style>
 </head>
 <body>
@@ -83,9 +95,15 @@
   <div id="perfiles" class="perfiles"></div>
   <p class="progreso-total" id="progreso-total"></p>
   <div class="barra"><div id="barra-total"></div></div>
+  <button id="boton-actualizar" class="boton-actualizar" type="button">Actualizar datos</button>
 
   <h2 class="seccion">Siguiente en el maratón</h2>
   <div id="siguiente"></div>
+
+  <h2 class="seccion">Buscar</h2>
+  <input id="buscar-titulos" class="buscador" type="search" placeholder="Buscar película o serie…" aria-label="Buscar película o serie">
+  <input id="buscar-personajes" class="buscador" type="search" placeholder="Buscar personaje o actor… (p. ej. Tony Stark, Viuda Negra)" aria-label="Buscar personaje o actor">
+  <div id="resultados-personajes"></div>
 
   <div id="lista"></div>
 
@@ -201,6 +219,90 @@ const PERFILES = [
 </script>
 
 <!-- ============================================================
+     DATOS · REPARTO PRINCIPAL POR TÍTULO (bloque aparte, fácil de editar)
+     REPARTO[id] = [[personaje, actor], ...] — solo reparto principal
+     real y confirmado (protagonistas y secundarios clave, aprox. 4–7
+     por título; en los repartos corales grandes, los centrales).
+     El personaje va con el nombre de uso común en español (doblaje
+     latino) y, cuando ayuda a buscar, el nombre original entre
+     paréntesis o tras la barra. El mismo personaje se escribe igual
+     en todos los títulos, para que el buscador lo agrupe; si cambia
+     el actor (p. ej. Hulk o Rhodey), cada título trae el suyo.
+     En «What If…?» son las voces de la versión original.
+     ============================================================ -->
+<script id="datos-personajes">
+const REPARTO = {
+  1: [["Tony Stark / Iron Man","Robert Downey Jr."],["Pepper Potts","Gwyneth Paltrow"],["James «Rhodey» Rhodes / Máquina de Guerra (War Machine)","Terrence Howard"],["Obadiah Stane","Jeff Bridges"],["Happy Hogan","Jon Favreau"],["Phil Coulson","Clark Gregg"],["J.A.R.V.I.S. (voz)","Paul Bettany"]],
+  2: [["Bruce Banner / Hulk","Edward Norton"],["Betty Ross","Liv Tyler"],["Thaddeus «Thunderbolt» Ross","William Hurt"],["Emil Blonsky / La Abominación (Abomination)","Tim Roth"],["Samuel Sterns","Tim Blake Nelson"],["Tony Stark / Iron Man","Robert Downey Jr."]],
+  3: [["Tony Stark / Iron Man","Robert Downey Jr."],["Pepper Potts","Gwyneth Paltrow"],["James «Rhodey» Rhodes / Máquina de Guerra (War Machine)","Don Cheadle"],["Natasha Romanoff / Viuda Negra (Black Widow)","Scarlett Johansson"],["Ivan Vanko / Whiplash","Mickey Rourke"],["Justin Hammer","Sam Rockwell"],["Nick Fury","Samuel L. Jackson"]],
+  4: [["Thor","Chris Hemsworth"],["Loki","Tom Hiddleston"],["Jane Foster","Natalie Portman"],["Odín","Anthony Hopkins"],["Heimdall","Idris Elba"],["Darcy Lewis","Kat Dennings"],["Erik Selvig","Stellan Skarsgård"]],
+  5: [["Steve Rogers / Capitán América","Chris Evans"],["Peggy Carter","Hayley Atwell"],["Johann Schmidt / Cráneo Rojo (Red Skull)","Hugo Weaving"],["Bucky Barnes","Sebastian Stan"],["Howard Stark","Dominic Cooper"],["Chester Phillips","Tommy Lee Jones"],["Abraham Erskine","Stanley Tucci"]],
+  6: [["Tony Stark / Iron Man","Robert Downey Jr."],["Steve Rogers / Capitán América","Chris Evans"],["Thor","Chris Hemsworth"],["Bruce Banner / Hulk","Mark Ruffalo"],["Natasha Romanoff / Viuda Negra (Black Widow)","Scarlett Johansson"],["Clint Barton / Ojo de Halcón (Hawkeye)","Jeremy Renner"],["Loki","Tom Hiddleston"],["Nick Fury","Samuel L. Jackson"]],
+  7: [["Tony Stark / Iron Man","Robert Downey Jr."],["Pepper Potts","Gwyneth Paltrow"],["James «Rhodey» Rhodes / Máquina de Guerra (War Machine)","Don Cheadle"],["Aldrich Killian","Guy Pearce"],["El Mandarín / Trevor Slattery","Ben Kingsley"],["Maya Hansen","Rebecca Hall"],["Happy Hogan","Jon Favreau"]],
+  8: [["Thor","Chris Hemsworth"],["Loki","Tom Hiddleston"],["Jane Foster","Natalie Portman"],["Odín","Anthony Hopkins"],["Malekith","Christopher Eccleston"],["Frigga","Rene Russo"],["Heimdall","Idris Elba"]],
+  9: [["Steve Rogers / Capitán América","Chris Evans"],["Natasha Romanoff / Viuda Negra (Black Widow)","Scarlett Johansson"],["Sam Wilson / Falcón (Falcon)","Anthony Mackie"],["Bucky Barnes / El Soldado del Invierno","Sebastian Stan"],["Nick Fury","Samuel L. Jackson"],["Alexander Pierce","Robert Redford"],["Maria Hill","Cobie Smulders"]],
+  10: [["Peter Quill / Star-Lord","Chris Pratt"],["Gamora","Zoe Saldaña"],["Drax","Dave Bautista"],["Groot (voz)","Vin Diesel"],["Rocket (voz)","Bradley Cooper"],["Ronan el Acusador","Lee Pace"],["Nebula","Karen Gillan"]],
+  11: [["Tony Stark / Iron Man","Robert Downey Jr."],["Steve Rogers / Capitán América","Chris Evans"],["Thor","Chris Hemsworth"],["Bruce Banner / Hulk","Mark Ruffalo"],["Natasha Romanoff / Viuda Negra (Black Widow)","Scarlett Johansson"],["Clint Barton / Ojo de Halcón (Hawkeye)","Jeremy Renner"],["Ultrón (voz)","James Spader"],["Wanda Maximoff / Bruja Escarlata","Elizabeth Olsen"],["Pietro Maximoff / Quicksilver","Aaron Taylor-Johnson"]],
+  12: [["Scott Lang / Ant-Man","Paul Rudd"],["Hank Pym","Michael Douglas"],["Hope van Dyne","Evangeline Lilly"],["Darren Cross / Yellowjacket","Corey Stoll"],["Cassie Lang","Abby Ryder Fortson"],["Luis","Michael Peña"]],
+  13: [["Steve Rogers / Capitán América","Chris Evans"],["Tony Stark / Iron Man","Robert Downey Jr."],["Bucky Barnes / El Soldado del Invierno","Sebastian Stan"],["Natasha Romanoff / Viuda Negra (Black Widow)","Scarlett Johansson"],["Wanda Maximoff / Bruja Escarlata","Elizabeth Olsen"],["Peter Parker / Spider-Man","Tom Holland"],["T'Challa / Pantera Negra","Chadwick Boseman"],["Helmut Zemo","Daniel Brühl"],["James «Rhodey» Rhodes / Máquina de Guerra (War Machine)","Don Cheadle"]],
+  14: [["Stephen Strange / Doctor Strange","Benedict Cumberbatch"],["Christine Palmer","Rachel McAdams"],["Karl Mordo","Chiwetel Ejiofor"],["La Ancestral (The Ancient One)","Tilda Swinton"],["Wong","Benedict Wong"],["Kaecilius","Mads Mikkelsen"]],
+  15: [["Peter Quill / Star-Lord","Chris Pratt"],["Gamora","Zoe Saldaña"],["Drax","Dave Bautista"],["Groot (voz)","Vin Diesel"],["Rocket (voz)","Bradley Cooper"],["Yondu Udonta","Michael Rooker"],["Ego","Kurt Russell"],["Mantis","Pom Klementieff"]],
+  16: [["Peter Parker / Spider-Man","Tom Holland"],["Tony Stark / Iron Man","Robert Downey Jr."],["Adrian Toomes / El Buitre (Vulture)","Michael Keaton"],["Ned Leeds","Jacob Batalon"],["Michelle «MJ» Jones","Zendaya"],["Happy Hogan","Jon Favreau"],["May Parker","Marisa Tomei"]],
+  17: [["Thor","Chris Hemsworth"],["Loki","Tom Hiddleston"],["Bruce Banner / Hulk","Mark Ruffalo"],["Valquiria (Valkyrie)","Tessa Thompson"],["Hela","Cate Blanchett"],["El Gran Maestro (Grandmaster)","Jeff Goldblum"],["Korg (voz)","Taika Waititi"]],
+  18: [["T'Challa / Pantera Negra","Chadwick Boseman"],["Erik Killmonger","Michael B. Jordan"],["Nakia","Lupita Nyong'o"],["Okoye","Danai Gurira"],["Shuri","Letitia Wright"],["Ramonda","Angela Bassett"],["Everett K. Ross","Martin Freeman"]],
+  19: [["Tony Stark / Iron Man","Robert Downey Jr."],["Steve Rogers / Capitán América","Chris Evans"],["Thor","Chris Hemsworth"],["Thanos","Josh Brolin"],["Stephen Strange / Doctor Strange","Benedict Cumberbatch"],["Peter Parker / Spider-Man","Tom Holland"],["Gamora","Zoe Saldaña"],["Wanda Maximoff / Bruja Escarlata","Elizabeth Olsen"],["Natasha Romanoff / Viuda Negra (Black Widow)","Scarlett Johansson"]],
+  20: [["Scott Lang / Ant-Man","Paul Rudd"],["Hope van Dyne / La Avispa (The Wasp)","Evangeline Lilly"],["Hank Pym","Michael Douglas"],["Janet van Dyne","Michelle Pfeiffer"],["Ava Starr / Fantasma (Ghost)","Hannah John-Kamen"],["Bill Foster","Laurence Fishburne"],["Cassie Lang","Abby Ryder Fortson"]],
+  21: [["Carol Danvers / Capitana Marvel","Brie Larson"],["Nick Fury","Samuel L. Jackson"],["Talos","Ben Mendelsohn"],["Yon-Rogg","Jude Law"],["Maria Rambeau","Lashana Lynch"],["Mar-Vell / Wendy Lawson","Annette Bening"]],
+  22: [["Tony Stark / Iron Man","Robert Downey Jr."],["Steve Rogers / Capitán América","Chris Evans"],["Thor","Chris Hemsworth"],["Bruce Banner / Hulk","Mark Ruffalo"],["Natasha Romanoff / Viuda Negra (Black Widow)","Scarlett Johansson"],["Clint Barton / Ojo de Halcón (Hawkeye)","Jeremy Renner"],["Scott Lang / Ant-Man","Paul Rudd"],["Thanos","Josh Brolin"]],
+  23: [["Peter Parker / Spider-Man","Tom Holland"],["Michelle «MJ» Jones","Zendaya"],["Ned Leeds","Jacob Batalon"],["Quentin Beck / Mysterio","Jake Gyllenhaal"],["Nick Fury","Samuel L. Jackson"],["Happy Hogan","Jon Favreau"],["May Parker","Marisa Tomei"]],
+  24: [["Wanda Maximoff / Bruja Escarlata","Elizabeth Olsen"],["Visión","Paul Bettany"],["Agatha Harkness","Kathryn Hahn"],["Monica Rambeau","Teyonah Parris"],["Jimmy Woo","Randall Park"],["Darcy Lewis","Kat Dennings"],["Ralph Bohner","Evan Peters"]],
+  25: [["Sam Wilson / Falcón (Falcon)","Anthony Mackie"],["Bucky Barnes / El Soldado del Invierno","Sebastian Stan"],["John Walker / U.S. Agent","Wyatt Russell"],["Karli Morgenthau","Erin Kellyman"],["Helmut Zemo","Daniel Brühl"],["Sharon Carter","Emily VanCamp"],["Isaiah Bradley","Carl Lumbly"]],
+  26: [["Loki","Tom Hiddleston"],["Mobius M. Mobius","Owen Wilson"],["Sylvie","Sophia Di Martino"],["Ravonna Renslayer","Gugu Mbatha-Raw"],["El que Permanece (He Who Remains)","Jonathan Majors"],["Cazadora B-15","Wunmi Mosaku"]],
+  27: [["Natasha Romanoff / Viuda Negra (Black Widow)","Scarlett Johansson"],["Yelena Belova","Florence Pugh"],["Alexei Shostakov / Guardián Rojo (Red Guardian)","David Harbour"],["Melina Vostokoff","Rachel Weisz"],["Dreykov","Ray Winstone"],["Taskmaster / Antonia Dreykov","Olga Kurylenko"],["Rick Mason","O-T Fagbenle"]],
+  28: [["El Vigilante (The Watcher, voz)","Jeffrey Wright"],["Peggy Carter / Capitana Carter (voz)","Hayley Atwell"],["Stephen Strange / Doctor Strange Supremo (voz)","Benedict Cumberbatch"],["T'Challa / Star-Lord (voz)","Chadwick Boseman"],["Thor (voz)","Chris Hemsworth"],["Erik Killmonger (voz)","Michael B. Jordan"]],
+  29: [["Shang-Chi","Simu Liu"],["Katy Chen","Awkwafina"],["Wenwu / El Mandarín","Tony Leung"],["Xialing","Meng'er Zhang"],["Ying Li","Fala Chen"],["Ying Nan","Michelle Yeoh"],["Trevor Slattery","Ben Kingsley"]],
+  30: [["Sersi","Gemma Chan"],["Ikaris","Richard Madden"],["Ajak","Salma Hayek"],["Thena","Angelina Jolie"],["Kingo","Kumail Nanjiani"],["Gilgamesh","Don Lee"],["Makkari","Lauren Ridloff"]],
+  31: [["Clint Barton / Ojo de Halcón (Hawkeye)","Jeremy Renner"],["Kate Bishop","Hailee Steinfeld"],["Yelena Belova","Florence Pugh"],["Maya Lopez / Echo","Alaqua Cox"],["Wilson Fisk / Kingpin","Vincent D'Onofrio"],["Laura Barton","Linda Cardellini"],["Jack Duquesne","Tony Dalton"]],
+  32: [["Peter Parker / Spider-Man","Tom Holland"],["Michelle «MJ» Jones","Zendaya"],["Ned Leeds","Jacob Batalon"],["Stephen Strange / Doctor Strange","Benedict Cumberbatch"],["Norman Osborn / Duende Verde (Green Goblin)","Willem Dafoe"],["Otto Octavius / Doctor Octopus","Alfred Molina"],["Peter Parker / Spider-Man (Peter 2)","Tobey Maguire"],["Peter Parker / Spider-Man (Peter 3)","Andrew Garfield"]],
+  33: [["Marc Spector / Steven Grant / Moon Knight","Oscar Isaac"],["Layla El-Faouly","May Calamawy"],["Arthur Harrow","Ethan Hawke"],["Khonshu (voz)","F. Murray Abraham"]],
+  34: [["Stephen Strange / Doctor Strange","Benedict Cumberbatch"],["Wanda Maximoff / Bruja Escarlata","Elizabeth Olsen"],["America Chavez","Xochitl Gomez"],["Wong","Benedict Wong"],["Christine Palmer","Rachel McAdams"],["Karl Mordo","Chiwetel Ejiofor"],["Charles Xavier / Profesor X","Patrick Stewart"]],
+  35: [["Kamala Khan / Ms. Marvel","Iman Vellani"],["Bruno Carrelli","Matt Lintz"],["Nakia Bahadir","Yasmeen Fletcher"],["Kamran","Rish Shah"],["Muneeba Khan","Zenobia Shroff"],["Yusuf Khan","Mohan Kapur"],["Aamir Khan","Saagar Shaikh"]],
+  36: [["Thor","Chris Hemsworth"],["Jane Foster / Poderosa Thor (Mighty Thor)","Natalie Portman"],["Valquiria (Valkyrie)","Tessa Thompson"],["Gorr el Carnicero de Dioses","Christian Bale"],["Zeus","Russell Crowe"],["Korg (voz)","Taika Waititi"],["Sif","Jaimie Alexander"]],
+  37: [["Jennifer Walters / She-Hulk","Tatiana Maslany"],["Bruce Banner / Hulk","Mark Ruffalo"],["Emil Blonsky / La Abominación (Abomination)","Tim Roth"],["Matt Murdock / Daredevil","Charlie Cox"],["Wong","Benedict Wong"],["Nikki Ramos","Ginger Gonzaga"],["Titania","Jameela Jamil"]],
+  38: [["Jack Russell / Hombre Lobo","Gael García Bernal"],["Elsa Bloodstone","Laura Donnelly"],["Verussa Bloodstone","Harriet Sansom Harris"],["Man-Thing / Ted","Carey Jones"]],
+  39: [["Shuri","Letitia Wright"],["Ramonda","Angela Bassett"],["Okoye","Danai Gurira"],["Nakia","Lupita Nyong'o"],["Namor","Tenoch Huerta"],["Riri Williams","Dominique Thorne"],["M'Baku","Winston Duke"]],
+  40: [["Peter Quill / Star-Lord","Chris Pratt"],["Drax","Dave Bautista"],["Mantis","Pom Klementieff"],["Groot (voz)","Vin Diesel"],["Rocket (voz)","Bradley Cooper"],["Nebula","Karen Gillan"],["Kevin Bacon","Kevin Bacon"]],
+  41: [["Scott Lang / Ant-Man","Paul Rudd"],["Hope van Dyne / La Avispa (The Wasp)","Evangeline Lilly"],["Hank Pym","Michael Douglas"],["Janet van Dyne","Michelle Pfeiffer"],["Cassie Lang","Kathryn Newton"],["Kang el Conquistador","Jonathan Majors"],["MODOK","Corey Stoll"]],
+  42: [["Peter Quill / Star-Lord","Chris Pratt"],["Gamora","Zoe Saldaña"],["Rocket (voz)","Bradley Cooper"],["Drax","Dave Bautista"],["Groot (voz)","Vin Diesel"],["Nebula","Karen Gillan"],["Mantis","Pom Klementieff"],["El Alto Evolucionador (High Evolutionary)","Chukwudi Iwuji"]],
+  43: [["Nick Fury","Samuel L. Jackson"],["Talos","Ben Mendelsohn"],["G'iah","Emilia Clarke"],["Gravik","Kingsley Ben-Adir"],["Maria Hill","Cobie Smulders"],["James «Rhodey» Rhodes / Máquina de Guerra (War Machine)","Don Cheadle"],["Sonya Falsworth","Olivia Colman"]],
+  44: [["Loki","Tom Hiddleston"],["Mobius M. Mobius","Owen Wilson"],["Sylvie","Sophia Di Martino"],["Ouroboros / O.B.","Ke Huy Quan"],["Victor Timely","Jonathan Majors"],["Ravonna Renslayer","Gugu Mbatha-Raw"],["Cazadora B-15","Wunmi Mosaku"]],
+  45: [["Carol Danvers / Capitana Marvel","Brie Larson"],["Monica Rambeau","Teyonah Parris"],["Kamala Khan / Ms. Marvel","Iman Vellani"],["Nick Fury","Samuel L. Jackson"],["Dar-Benn","Zawe Ashton"],["Príncipe Yan","Park Seo-joon"]],
+  46: [["Maya Lopez / Echo","Alaqua Cox"],["Wilson Fisk / Kingpin","Vincent D'Onofrio"],["Henry «Black Crow» Lopez","Chaske Spencer"],["Bonnie","Devery Jacobs"],["Chula Battiest","Tantoo Cardinal"],["Biscuits","Cody Lightning"]],
+  47: [["Wade Wilson / Deadpool","Ryan Reynolds"],["Logan / Wolverine","Hugh Jackman"],["Cassandra Nova","Emma Corrin"],["Paradox","Matthew Macfadyen"],["Laura / X-23","Dafne Keen"],["Vanessa Carlysle","Morena Baccarin"]],
+  48: [["Agatha Harkness","Kathryn Hahn"],["Rio Vidal","Aubrey Plaza"],["Billy Maximoff / Wiccan","Joe Locke"],["Lilia Calderu","Patti LuPone"],["Jennifer Kale","Sasheer Zamata"],["Alice Wu-Gulliver","Ali Ahn"],["Sharon Davis","Debra Jo Rupp"]],
+  49: [["Sam Wilson / Capitán América","Anthony Mackie"],["Thaddeus «Thunderbolt» Ross / Hulk Rojo","Harrison Ford"],["Joaquín Torres / Falcón (Falcon)","Danny Ramirez"],["Samuel Sterns / El Líder (The Leader)","Tim Blake Nelson"],["Ruth Bat-Seraph","Shira Haas"],["Isaiah Bradley","Carl Lumbly"],["Betty Ross","Liv Tyler"]],
+  50: [["Matt Murdock / Daredevil","Charlie Cox"],["Wilson Fisk / Kingpin","Vincent D'Onofrio"],["Karen Page","Deborah Ann Woll"],["Foggy Nelson","Elden Henson"],["Frank Castle / Punisher","Jon Bernthal"],["Benjamin Poindexter / Bullseye","Wilson Bethel"],["Vanessa Fisk","Ayelet Zurer"]],
+  51: [["Yelena Belova","Florence Pugh"],["Bucky Barnes / El Soldado del Invierno","Sebastian Stan"],["Alexei Shostakov / Guardián Rojo (Red Guardian)","David Harbour"],["John Walker / U.S. Agent","Wyatt Russell"],["Ava Starr / Fantasma (Ghost)","Hannah John-Kamen"],["Bob / Sentry","Lewis Pullman"],["Valentina Allegra de Fontaine","Julia Louis-Dreyfus"]],
+  52: [["Riri Williams / Ironheart","Dominique Thorne"],["Parker Robbins / The Hood","Anthony Ramos"],["Natalie Washington","Lyric Ross"],["Ezekiel «Zeke» Stane","Alden Ehrenreich"],["Xavier Washington","Matthew Elam"],["Mephisto","Sacha Baron Cohen"]],
+  53: [["Reed Richards / Sr. Fantástico (Mr. Fantastic)","Pedro Pascal"],["Sue Storm / Mujer Invisible","Vanessa Kirby"],["Johnny Storm / La Antorcha Humana","Joseph Quinn"],["Ben Grimm / La Cosa (The Thing)","Ebon Moss-Bachrach"],["Galactus","Ralph Ineson"],["Shalla-Bal / Silver Surfer","Julia Garner"]],
+  54: [["Victor von Doom / Doctor Doom","Robert Downey Jr."],["Thor","Chris Hemsworth"],["Loki","Tom Hiddleston"],["Charles Xavier / Profesor X","Patrick Stewart"],["Erik Lehnsherr / Magneto","Ian McKellen"],["Scott Summers / Cíclope","James Marsden"],["Reed Richards / Sr. Fantástico (Mr. Fantastic)","Pedro Pascal"],["Sue Storm / Mujer Invisible","Vanessa Kirby"]],
+  "m1": [["Charles Xavier / Profesor X","Patrick Stewart"],["Erik Lehnsherr / Magneto","Ian McKellen"],["Logan / Wolverine","Hugh Jackman"],["Ororo Munroe / Tormenta (Storm)","Halle Berry"],["Jean Grey","Famke Janssen"],["Scott Summers / Cíclope","James Marsden"],["Mystique","Rebecca Romijn"]],
+  "m2": [["Charles Xavier / Profesor X","Patrick Stewart"],["Erik Lehnsherr / Magneto","Ian McKellen"],["Logan / Wolverine","Hugh Jackman"],["Jean Grey","Famke Janssen"],["Ororo Munroe / Tormenta (Storm)","Halle Berry"],["Kurt Wagner / Nightcrawler","Alan Cumming"],["William Stryker","Brian Cox"]],
+  "m3": [["Charles Xavier / Profesor X","Patrick Stewart"],["Erik Lehnsherr / Magneto","Ian McKellen"],["Logan / Wolverine","Hugh Jackman"],["Jean Grey","Famke Janssen"],["Ororo Munroe / Tormenta (Storm)","Halle Berry"],["Hank McCoy / Bestia (Beast)","Kelsey Grammer"],["Kitty Pryde","Elliot Page"]],
+  "m4": [["Logan / Wolverine","Hugh Jackman"],["Victor Creed / Sabretooth","Liev Schreiber"],["William Stryker","Danny Huston"],["Wade Wilson / Deadpool","Ryan Reynolds"],["Kayla Silverfox","Lynn Collins"],["Remy LeBeau / Gambito (Gambit)","Taylor Kitsch"],["John Wraith","will.i.am"]],
+  "m5": [["Charles Xavier / Profesor X","James McAvoy"],["Erik Lehnsherr / Magneto","Michael Fassbender"],["Raven Darkhölme / Mystique","Jennifer Lawrence"],["Hank McCoy / Bestia (Beast)","Nicholas Hoult"],["Moira MacTaggert","Rose Byrne"],["Sebastian Shaw","Kevin Bacon"],["Emma Frost","January Jones"]],
+  "m6": [["Logan / Wolverine","Hugh Jackman"],["Yukio","Rila Fukushima"],["Mariko Yashida","Tao Okamoto"],["Shingen Yashida","Hiroyuki Sanada"],["Viper","Svetlana Khodchenkova"],["Ichiro Yashida / Silver Samurai","Haruhiko Yamanouchi"],["Jean Grey","Famke Janssen"]],
+  "m7": [["Logan / Wolverine","Hugh Jackman"],["Charles Xavier / Profesor X","James McAvoy"],["Erik Lehnsherr / Magneto","Michael Fassbender"],["Charles Xavier / Profesor X","Patrick Stewart"],["Erik Lehnsherr / Magneto","Ian McKellen"],["Raven Darkhölme / Mystique","Jennifer Lawrence"],["Peter Maximoff / Quicksilver","Evan Peters"],["Hank McCoy / Bestia (Beast)","Nicholas Hoult"]],
+  "m8": [["Wade Wilson / Deadpool","Ryan Reynolds"],["Vanessa Carlysle","Morena Baccarin"],["Francis Freeman / Ajax","Ed Skrein"],["Coloso (Colossus, voz)","Stefan Kapičić"],["Negasonic Teenage Warhead","Brianna Hildebrand"],["Weasel","T.J. Miller"],["Angel Dust","Gina Carano"]],
+  "m9": [["Charles Xavier / Profesor X","James McAvoy"],["Erik Lehnsherr / Magneto","Michael Fassbender"],["Raven Darkhölme / Mystique","Jennifer Lawrence"],["En Sabah Nur / Apocalipsis","Oscar Isaac"],["Jean Grey","Sophie Turner"],["Scott Summers / Cíclope","Tye Sheridan"],["Peter Maximoff / Quicksilver","Evan Peters"]],
+  "m10": [["Logan / Wolverine","Hugh Jackman"],["Charles Xavier / Profesor X","Patrick Stewart"],["Laura / X-23","Dafne Keen"],["Donald Pierce","Boyd Holbrook"],["Caliban","Stephen Merchant"],["Gabriela López","Elizabeth Rodriguez"]],
+  "m11": [["Wade Wilson / Deadpool","Ryan Reynolds"],["Cable","Josh Brolin"],["Domino","Zazie Beetz"],["Russell Collins / Firefist","Julian Dennison"],["Vanessa Carlysle","Morena Baccarin"],["Coloso (Colossus, voz)","Stefan Kapičić"],["Negasonic Teenage Warhead","Brianna Hildebrand"]],
+  "m12": [["Jean Grey","Sophie Turner"],["Charles Xavier / Profesor X","James McAvoy"],["Erik Lehnsherr / Magneto","Michael Fassbender"],["Raven Darkhölme / Mystique","Jennifer Lawrence"],["Scott Summers / Cíclope","Tye Sheridan"],["Ororo Munroe / Tormenta (Storm)","Alexandra Shipp"],["Vuk","Jessica Chastain"]],
+  "m13": [["Danielle Moonstar / Mirage","Blu Hunt"],["Rahne Sinclair / Wolfsbane","Maisie Williams"],["Illyana Rasputin / Magik","Anya Taylor-Joy"],["Sam Guthrie / Cannonball","Charlie Heaton"],["Roberto da Costa / Sunspot","Henry Zaga"],["Dra. Cecilia Reyes","Alice Braga"]]
+};
+</script>
+
+<!-- ============================================================
      LÓGICA PURA (sin DOM): opera sobre el objeto de marcas.
      marcas = { "tituloId|personaId": {vista:true, estrellas:5} }
      ============================================================ -->
@@ -244,6 +346,38 @@ function promedioFamiliar(marcas, tituloId, perfiles){
     if (m.estrellas > 0){ suma += m.estrellas; n++; }
   });
   return n ? {promedio:suma/n, votos:n} : null;
+}
+function normalizarTexto(s){
+  return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+function tituloCoincide(t, texto){
+  var q = normalizarTexto(texto).trim();
+  if (!q) return true;
+  return normalizarTexto(t.titulo).indexOf(q) >= 0;
+}
+function buscarTitulos(titulos, texto){
+  return titulos.filter(function(t){ return tituloCoincide(t, texto); });
+}
+function indicePersonajes(titulos, reparto){
+  var porClave = {}, orden = [];
+  titulos.forEach(function(t){
+    (reparto[t.id] || []).forEach(function(par){
+      var clave = normalizarTexto(par[0]);
+      var g = porClave[clave];
+      if (!g){ g = porClave[clave] = {personaje: par[0], actores: {}, ordenActores: []}; orden.push(g); }
+      if (!g.actores[par[1]]){ g.actores[par[1]] = []; g.ordenActores.push(par[1]); }
+      g.actores[par[1]].push(t.id);
+    });
+  });
+  return orden;
+}
+function buscarPersonajes(indice, texto){
+  var q = normalizarTexto(texto).trim();
+  if (!q) return [];
+  return indice.filter(function(g){
+    if (normalizarTexto(g.personaje).indexOf(q) >= 0) return true;
+    return g.ordenActores.some(function(a){ return normalizarTexto(a).indexOf(q) >= 0; });
+  });
 }
 function marcasDesdeFilas(filas){
   var marcas = {};
@@ -333,8 +467,20 @@ function crearTransporte(fetchImpl){
     progresoMutante: document.getElementById("progreso-mutante"),
     barraMutante: document.getElementById("barra-mutante"),
     siguienteMutante: document.getElementById("siguiente-mutante"),
-    listaMutantes: document.getElementById("lista-mutantes")
+    listaMutantes: document.getElementById("lista-mutantes"),
+    buscarTitulos: document.getElementById("buscar-titulos"),
+    buscarPersonajes: document.getElementById("buscar-personajes"),
+    resultadosPersonajes: document.getElementById("resultados-personajes"),
+    botonActualizar: document.getElementById("boton-actualizar")
   };
+  var INDICE_PERSONAJES = indicePersonajes(TITULOS, REPARTO);
+  var filtroTexto = "";
+  var guardando = 0;    // guardados en curso: el refresco no pisa marcas sin confirmar
+  var refrescando = false;
+
+  function tituloPorId(id){
+    return TITULOS.filter(function(t){ return String(t.id) === String(id); })[0];
+  }
 
   function rotulo(t){ return t.bloque === "mutante" ? "M" + t.num : String(t.id); }
   function metaTexto(t){
@@ -439,6 +585,7 @@ function crearTransporte(fetchImpl){
 
   function pintarTarjeta(t){
     var tarjeta = document.createElement("div"); tarjeta.className = "tarjeta";
+    tarjeta.setAttribute("id", "tarjeta-" + t.id);
     var h = document.createElement("p"); h.className = "titulo";
     h.textContent = rotulo(t) + ". " + t.titulo;
     if (t.opcional){
@@ -499,8 +646,10 @@ function crearTransporte(fetchImpl){
 
   function pintarLista(){
     el.lista.innerHTML = "";
-    var faseActual = 0;
+    var faseActual = 0, visibles = 0;
     TITULOS_UCM.forEach(function(t){
+      if (!tituloCoincide(t, filtroTexto)) return;
+      visibles++;
       if (t.fase !== faseActual){
         faseActual = t.fase;
         var h = document.createElement("div"); h.className = "fase-titulo";
@@ -512,26 +661,127 @@ function crearTransporte(fetchImpl){
       }
       el.lista.appendChild(pintarTarjeta(t));
     });
+    if (!visibles){
+      var sinU = document.createElement("p"); sinU.className = "sin-resultados";
+      sinU.textContent = "Sin resultados en el maratón del UCM para «" + filtroTexto + "».";
+      el.lista.appendChild(sinU);
+    }
     // Bloque mutante: su propia lista, sin encabezados de fase del UCM
     el.listaMutantes.innerHTML = "";
-    var hm = document.createElement("div"); hm.className = "fase-titulo";
-    hm.textContent = "Saga Mutante (Fox) ";
-    var sub = document.createElement("span");
-    sub.textContent = "· M1–M13, en orden de estreno";
-    hm.appendChild(sub);
-    el.listaMutantes.appendChild(hm);
-    TITULOS_MUTANTES.forEach(function(t){
-      el.listaMutantes.appendChild(pintarTarjeta(t));
+    var visiblesM = 0;
+    TITULOS_MUTANTES.forEach(function(t){ if (tituloCoincide(t, filtroTexto)) visiblesM++; });
+    if (visiblesM){
+      var hm = document.createElement("div"); hm.className = "fase-titulo";
+      hm.textContent = "Saga Mutante (Fox) ";
+      var sub = document.createElement("span");
+      sub.textContent = "· M1–M13, en orden de estreno";
+      hm.appendChild(sub);
+      el.listaMutantes.appendChild(hm);
+      TITULOS_MUTANTES.forEach(function(t){
+        if (tituloCoincide(t, filtroTexto)) el.listaMutantes.appendChild(pintarTarjeta(t));
+      });
+    } else {
+      var sinM = document.createElement("p"); sinM.className = "sin-resultados";
+      sinM.textContent = "Sin resultados en la Saga Mutante para «" + filtroTexto + "».";
+      el.listaMutantes.appendChild(sinM);
+    }
+  }
+
+  function irATarjeta(t){
+    if (filtroTexto && !tituloCoincide(t, filtroTexto)){
+      filtroTexto = "";
+      el.buscarTitulos.value = "";
+      pintarLista();
+    }
+    var tarjeta = document.getElementById("tarjeta-" + t.id);
+    if (tarjeta && tarjeta.scrollIntoView) tarjeta.scrollIntoView({behavior:"smooth", block:"start"});
+  }
+
+  function pintarResultadosPersonajes(){
+    var cont = el.resultadosPersonajes;
+    cont.innerHTML = "";
+    var q = el.buscarPersonajes.value || "";
+    if (!normalizarTexto(q).trim()) return;
+    var res = buscarPersonajes(INDICE_PERSONAJES, q);
+    if (!res.length){
+      var p = document.createElement("p"); p.className = "sin-resultados";
+      p.textContent = "Sin personajes ni actores que coincidan con «" + q + "».";
+      cont.appendChild(p);
+      return;
+    }
+    res.slice(0, 20).forEach(function(g){
+      var caja = document.createElement("div"); caja.className = "resultado-personaje";
+      var nombre = document.createElement("div"); nombre.className = "resultado-nombre";
+      nombre.textContent = g.personaje;
+      caja.appendChild(nombre);
+      g.ordenActores.forEach(function(actor){
+        var linea = document.createElement("div"); linea.className = "meta";
+        linea.textContent = "Interpretado por " + actor + " en:";
+        caja.appendChild(linea);
+        var chips = document.createElement("div"); chips.className = "faltan";
+        g.actores[actor].forEach(function(id){
+          var t = tituloPorId(id);
+          if (!t) return;
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "chip chip-titulo";
+          b.textContent = rotulo(t) + ". " + t.titulo;
+          b.addEventListener("click", function(){ irATarjeta(t); });
+          chips.appendChild(b);
+        });
+        caja.appendChild(chips);
+      });
+      cont.appendChild(caja);
     });
   }
 
   function pintar(){ pintarPerfiles(); pintarSiguiente(); pintarLista(); }
 
   function guardar(t){
-    return transporte.guardar(marcas, t.id, perfilActual).catch(function(err){
+    guardando++;
+    return transporte.guardar(marcas, t.id, perfilActual).then(function(r){
+      guardando--;
+      return r;
+    }, function(err){
+      guardando--;
       mostrarAviso("No se pudo guardar la marca de «" + t.titulo + "». Revisa tu conexión y vuelve a intentarlo.", true);
       return transporte.cargar().then(function(m){ marcas = m || {}; pintar(); });
     });
+  }
+
+  // Refresco sin recargar: el motor es la fuente de verdad. No corre
+  // mientras haya un guardado en curso, para no pisar una marca local
+  // recién hecha que el motor aún no confirma.
+  function refrescar(manual){
+    if (guardando > 0 || refrescando) return Promise.resolve(false);
+    refrescando = true;
+    return transporte.cargar().then(function(m){
+      marcas = m || {};
+      refrescando = false;
+      pintar();
+      return true;
+    }).catch(function(){
+      refrescando = false;
+      if (manual) mostrarAviso("No se pudo actualizar. Revisa tu conexión y vuelve a intentarlo.", true);
+      return false;
+    });
+  }
+
+  el.buscarTitulos.addEventListener("input", function(ev){
+    filtroTexto = ev.target.value;
+    pintarLista();
+  });
+  el.buscarPersonajes.addEventListener("input", function(){
+    pintarResultadosPersonajes();
+  });
+  el.botonActualizar.addEventListener("click", function(){ refrescar(true); });
+  if (document.addEventListener){
+    document.addEventListener("visibilitychange", function(){
+      if (document.visibilityState === "visible") refrescar(false);
+    });
+  }
+  if (typeof window !== "undefined" && window.addEventListener){
+    window.addEventListener("focus", function(){ refrescar(false); });
   }
   function alternarVista(t){
     var mia = marcaDe(marcas, t.id, perfilActual);

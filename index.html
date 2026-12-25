@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marvel en familia</title>
+<meta name="theme-color" content="#14100f">
+<style>
+  :root{
+    --fondo:#14100f; --tarjeta:#211a18; --tarjeta2:#2a211e; --borde:#3d322e;
+    --texto:#f5efe9; --suave:#b9a89f; --rojo:#d43a2f; --rojo-osc:#a82a21;
+    --dorado:#e8b33c; --verde:#3fae6a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--fondo);color:var(--texto);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-text-size-adjust:100%}
+  .contenedor{max-width:560px;margin:0 auto;padding:16px 14px 48px}
+  h1{font-size:26px;margin:6px 0 2px;letter-spacing:.2px}
+  .subtitulo{color:var(--suave);font-size:14px;margin:0 0 14px}
+  .aviso{display:none;background:#3a2c12;border:1px solid var(--dorado);color:#f3d489;
+    border-radius:10px;padding:10px 12px;font-size:13px;margin:0 0 14px;line-height:1.45}
+  .aviso.visible{display:block}
+  .aviso-error{background:#3d1712;border-color:var(--rojo);color:#ffb4a8}
+  h2.seccion{font-size:13px;letter-spacing:1.6px;text-transform:uppercase;color:var(--rojo);
+    margin:22px 0 10px}
+  /* Perfiles */
+  .perfiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .perfil{background:var(--tarjeta);border:1px solid var(--borde);color:var(--texto);
+    border-radius:12px;padding:10px 4px 8px;cursor:pointer;text-align:center;width:100%}
+  .perfil .nombre{display:block;font-weight:700;font-size:15px}
+  .perfil .rol{display:block;color:var(--suave);font-size:11px;margin-top:2px}
+  .perfil .mini{display:block;font-size:11px;margin-top:6px;color:var(--suave)}
+  .perfil.activo{background:var(--rojo);border-color:var(--rojo)}
+  .perfil.activo .rol,.perfil.activo .mini{color:#ffd9d4}
+  /* Progreso */
+  .barra{height:8px;background:var(--tarjeta2);border-radius:99px;overflow:hidden;margin-top:6px}
+  .barra > div{height:100%;background:var(--dorado);width:0%}
+  .progreso-total{font-size:14px;color:var(--suave);margin-top:8px}
+  .progreso-total strong{color:var(--texto)}
+  /* Siguiente */
+  .siguiente{background:var(--tarjeta);border:1px solid var(--borde);border-left:5px solid var(--rojo);
+    border-radius:14px;padding:16px}
+  .siguiente .titulo{font-size:22px;font-weight:800;margin:2px 0 4px}
+  .meta{color:var(--suave);font-size:13px}
+  .faltan{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+  .chip{background:var(--tarjeta2);border:1px solid var(--borde);color:var(--suave);
+    border-radius:99px;padding:4px 10px;font-size:12px}
+  .chip.vista{color:#bff0d2;border-color:var(--verde)}
+  .boton-vista{background:var(--rojo);color:#fff;border:0;border-radius:12px;width:100%;
+    padding:14px;font-size:16px;font-weight:700;cursor:pointer}
+  .boton-vista:active{background:var(--rojo-osc)}
+  .boton-vista.marcada{background:var(--tarjeta2);color:#bff0d2;border:1px solid var(--verde)}
+  /* Tarjetas de títulos */
+  .tarjeta{background:var(--tarjeta);border:1px solid var(--borde);border-radius:14px;
+    padding:14px;margin-bottom:10px}
+  .tarjeta .titulo{font-size:17px;font-weight:700;margin:0 0 2px}
+  .etiqueta{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;
+    padding:2px 7px;margin-left:6px;vertical-align:2px}
+  .etiqueta.opcional{background:#33302a;color:#d8cf9a;border:1px solid #6b6440}
+  .etiqueta.adultos{background:#3d1712;color:#ffb4a8;border:1px solid var(--rojo)}
+  .nota{color:var(--suave);font-size:13px;margin:6px 0 0}
+  .estrellas{display:flex;gap:4px;margin:12px 0 4px}
+  .estrellas button{background:none;border:0;font-size:30px;line-height:1;cursor:pointer;
+    color:#574a44;padding:2px}
+  .estrellas button.encendida{color:var(--dorado)}
+  .estrellas button:disabled{opacity:.45;cursor:default}
+  .promedio{font-size:13px;color:var(--suave);min-height:16px}
+  .promedio strong{color:var(--dorado)}
+  .guardando{font-size:12px;color:var(--suave);min-height:15px;margin-top:4px}
+  .fase-titulo{font-size:15px;font-weight:800;margin:20px 0 8px;color:var(--texto)}
+  .fase-titulo span{color:var(--suave);font-weight:400;font-size:13px}
+</style>
+</head>
+<body>
+<div class="contenedor">
+  <h1>Marvel en familia</h1>
+  <p class="subtitulo">El maratón del UCM en orden de estreno · 54 paradas · y un desvío mutante aparte</p>
+
+  <div id="aviso" class="aviso"></div>
+
+  <h2 class="seccion">¿Quién está marcando?</h2>
+  <div id="perfiles" class="perfiles"></div>
+  <p class="progreso-total" id="progreso-total"></p>
+  <div class="barra"><div id="barra-total"></div></div>
+
+  <h2 class="seccion">Siguiente en el maratón</h2>
+  <div id="siguiente"></div>
+
+  <div id="lista"></div>
+
+  <h2 class="seccion">Desvío recomendado · Saga Mutante (Fox)</h2>
+  <p class="nota">Bloque aparte: no es parte del maratón del UCM ni cambia su orden ni su progreso.
+  Es el desvío recomendado <strong>antes del título 47 del UCM, Deadpool y Wolverine</strong>:
+  es la despedida de este universo y sus cameos se disfrutan mucho más con la saga vista.
+  Tiene su propia numeración (M1–M13), su propio «siguiente» y su propio progreso.</p>
+  <p class="progreso-total" id="progreso-mutante"></p>
+  <div class="barra"><div id="barra-mutante"></div></div>
+  <h2 class="seccion">Siguiente del desvío mutante</h2>
+  <div id="siguiente-mutante"></div>
+  <div id="lista-mutantes"></div>
+</div>
+
+<!-- ============================================================
+     DATOS · LISTA DE TÍTULOS (arreglo separado, fácil de extender)
+     Dos bloques distinguidos por el campo «bloque»:
+       · "ucm"     — la lista principal: ids 1–54, en orden de estreno,
+                     con fase. Su numeración y su «siguiente» no cambian.
+       · "mutante" — bloque aparte «Saga Mutante (Fox)»: ids "m1"–"m13"
+                     (titulo_id de texto, el motor los acepta tal cual),
+                     numeración propia num 1–13 (se pinta M1–M13), sin fase,
+                     en su propio orden de estreno.
+     Campos: id (único, estable), bloque, titulo, anio, tipo,
+             fase (solo UCM), num (solo mutante),
+             opcional (true = se puede saltar), adultos, nota (texto libre).
+     ============================================================ -->
+<script id="datos-titulos">
+const TITULOS = [
+  // Saga del Infinito · Fase 1
+  {id:1, bloque:"ucm",  titulo:"Iron Man", anio:2008, tipo:"Película", fase:1},
+  {id:2, bloque:"ucm",  titulo:"El increíble Hulk", anio:2008, tipo:"Película", fase:1, opcional:true},
+  {id:3, bloque:"ucm",  titulo:"Iron Man 2", anio:2010, tipo:"Película", fase:1},
+  {id:4, bloque:"ucm",  titulo:"Thor", anio:2011, tipo:"Película", fase:1},
+  {id:5, bloque:"ucm",  titulo:"Capitán América: El primer vengador", anio:2011, tipo:"Película", fase:1},
+  {id:6, bloque:"ucm",  titulo:"Los Vengadores", anio:2012, tipo:"Película", fase:1},
+  // Saga del Infinito · Fase 2
+  {id:7, bloque:"ucm",  titulo:"Iron Man 3", anio:2013, tipo:"Película", fase:2},
+  {id:8, bloque:"ucm",  titulo:"Thor: Un mundo oscuro", anio:2013, tipo:"Película", fase:2},
+  {id:9, bloque:"ucm",  titulo:"Capitán América: El soldado del invierno", anio:2014, tipo:"Película", fase:2},
+  {id:10, bloque:"ucm", titulo:"Guardianes de la Galaxia", anio:2014, tipo:"Película", fase:2},
+  {id:11, bloque:"ucm", titulo:"Avengers: Era de Ultrón", anio:2015, tipo:"Película", fase:2},
+  {id:12, bloque:"ucm", titulo:"Ant-Man", anio:2015, tipo:"Película", fase:2},
+  // Saga del Infinito · Fase 3
+  {id:13, bloque:"ucm", titulo:"Capitán América: Civil War", anio:2016, tipo:"Película", fase:3},
+  {id:14, bloque:"ucm", titulo:"Doctor Strange", anio:2016, tipo:"Película", fase:3},
+  {id:15, bloque:"ucm", titulo:"Guardianes de la Galaxia Vol. 2", anio:2017, tipo:"Película", fase:3},
+  {id:16, bloque:"ucm", titulo:"Spider-Man: De regreso a casa", anio:2017, tipo:"Película", fase:3},
+  {id:17, bloque:"ucm", titulo:"Thor: Ragnarok", anio:2017, tipo:"Película", fase:3},
+  {id:18, bloque:"ucm", titulo:"Pantera Negra", anio:2018, tipo:"Película", fase:3},
+  {id:19, bloque:"ucm", titulo:"Avengers: Infinity War", anio:2018, tipo:"Película", fase:3},
+  {id:20, bloque:"ucm", titulo:"Ant-Man and the Wasp", anio:2018, tipo:"Película", fase:3},
+  {id:21, bloque:"ucm", titulo:"Capitana Marvel", anio:2019, tipo:"Película", fase:3},
+  {id:22, bloque:"ucm", titulo:"Avengers: Endgame", anio:2019, tipo:"Película", fase:3},
+  {id:23, bloque:"ucm", titulo:"Spider-Man: Lejos de casa", anio:2019, tipo:"Película", fase:3},
+  // Saga del Multiverso · Fase 4
+  {id:24, bloque:"ucm", titulo:"WandaVision", anio:2021, tipo:"Serie", fase:4},
+  {id:25, bloque:"ucm", titulo:"Falcon y el Soldado del Invierno", anio:2021, tipo:"Serie", fase:4},
+  {id:26, bloque:"ucm", titulo:"Loki, temporada 1", anio:2021, tipo:"Serie", fase:4},
+  {id:27, bloque:"ucm", titulo:"Black Widow", anio:2021, tipo:"Película", fase:4},
+  {id:28, bloque:"ucm", titulo:"What If…?", anio:2021, tipo:"Serie animada", fase:4, opcional:true},
+  {id:29, bloque:"ucm", titulo:"Shang-Chi y la leyenda de los diez anillos", anio:2021, tipo:"Película", fase:4},
+  {id:30, bloque:"ucm", titulo:"Eternals", anio:2021, tipo:"Película", fase:4, opcional:true},
+  {id:31, bloque:"ucm", titulo:"Hawkeye", anio:2021, tipo:"Serie", fase:4},
+  {id:32, bloque:"ucm", titulo:"Spider-Man: Sin camino a casa", anio:2021, tipo:"Película", fase:4},
+  {id:33, bloque:"ucm", titulo:"Moon Knight", anio:2022, tipo:"Serie", fase:4, opcional:true, nota:"Casi independiente, muy buena"},
+  {id:34, bloque:"ucm", titulo:"Doctor Strange en el multiverso de la locura", anio:2022, tipo:"Película", fase:4},
+  {id:35, bloque:"ucm", titulo:"Ms. Marvel", anio:2022, tipo:"Serie", fase:4, nota:"Necesaria para entender The Marvels (45)"},
+  {id:36, bloque:"ucm", titulo:"Thor: Amor y trueno", anio:2022, tipo:"Película", fase:4},
+  {id:37, bloque:"ucm", titulo:"She-Hulk", anio:2022, tipo:"Serie", fase:4, opcional:true},
+  {id:38, bloque:"ucm", titulo:"Hombre Lobo por la noche", anio:2022, tipo:"Especial", fase:4, opcional:true, nota:"Una joyita de una hora"},
+  {id:39, bloque:"ucm", titulo:"Pantera Negra: Wakanda por siempre", anio:2022, tipo:"Película", fase:4},
+  {id:40, bloque:"ucm", titulo:"Guardianes de la Galaxia: Especial de Navidad", anio:2022, tipo:"Especial", fase:4, opcional:true, nota:"Cortito y familiar"},
+  // Saga del Multiverso · Fase 5
+  {id:41, bloque:"ucm", titulo:"Ant-Man and the Wasp: Quantumania", anio:2023, tipo:"Película", fase:5},
+  {id:42, bloque:"ucm", titulo:"Guardianes de la Galaxia Vol. 3", anio:2023, tipo:"Película", fase:5},
+  {id:43, bloque:"ucm", titulo:"Invasión secreta", anio:2023, tipo:"Serie", fase:5, opcional:true, nota:"La más saltable de todas"},
+  {id:44, bloque:"ucm", titulo:"Loki, temporada 2", anio:2023, tipo:"Serie", fase:5},
+  {id:45, bloque:"ucm", titulo:"The Marvels", anio:2023, tipo:"Película", fase:5},
+  {id:46, bloque:"ucm", titulo:"Echo", anio:2024, tipo:"Serie", fase:5, opcional:true},
+  {id:47, bloque:"ucm", titulo:"Deadpool y Wolverine", anio:2024, tipo:"Película", fase:5, adultos:true, nota:"Clasificación de adultos, decídanla ustedes"},
+  {id:48, bloque:"ucm", titulo:"Agatha en todas partes", anio:2024, tipo:"Serie", fase:5, opcional:true, nota:"Solo si les gustó WandaVision"},
+  {id:49, bloque:"ucm", titulo:"Capitán América: Un nuevo mundo", anio:2025, tipo:"Película", fase:5},
+  {id:50, bloque:"ucm", titulo:"Daredevil: Born Again", anio:2025, tipo:"Serie", fase:5, adultos:true, nota:"Para adultos"},
+  {id:51, bloque:"ucm", titulo:"Thunderbolts*", anio:2025, tipo:"Película", fase:5},
+  {id:52, bloque:"ucm", titulo:"Ironheart", anio:2025, tipo:"Serie", fase:5, opcional:true},
+  // Saga del Multiverso · Fase 6
+  {id:53, bloque:"ucm", titulo:"Los Cuatro Fantásticos: Primeros pasos", anio:2025, tipo:"Película", fase:6},
+  {id:54, bloque:"ucm", titulo:"Avengers: Doomsday", anio:2026, tipo:"Película", fase:6, nota:"La que acaban de ver en el cine"},
+  // Bloque aparte · Saga Mutante (Fox) — NO forma parte del maratón UCM ni lo renumera.
+  // Desvío recomendado antes del título 47 del UCM (Deadpool y Wolverine), en su propio orden de estreno.
+  {id:"m1",  bloque:"mutante", num:1,  titulo:"X-Men", anio:2000, tipo:"Película"},
+  {id:"m2",  bloque:"mutante", num:2,  titulo:"X2", anio:2003, tipo:"Película"},
+  {id:"m3",  bloque:"mutante", num:3,  titulo:"X-Men: La batalla final", anio:2006, tipo:"Película", opcional:true},
+  {id:"m4",  bloque:"mutante", num:4,  titulo:"X-Men Orígenes: Wolverine", anio:2009, tipo:"Película", opcional:true},
+  {id:"m5",  bloque:"mutante", num:5,  titulo:"X-Men: Primera generación", anio:2011, tipo:"Película"},
+  {id:"m6",  bloque:"mutante", num:6,  titulo:"Wolverine inmortal", anio:2013, tipo:"Película", opcional:true},
+  {id:"m7",  bloque:"mutante", num:7,  titulo:"X-Men: Días del futuro pasado", anio:2014, tipo:"Película"},
+  {id:"m8",  bloque:"mutante", num:8,  titulo:"Deadpool", anio:2016, tipo:"Película", adultos:true, nota:"Clasificación de adultos, decídanla ustedes"},
+  {id:"m9",  bloque:"mutante", num:9,  titulo:"X-Men: Apocalipsis", anio:2016, tipo:"Película", opcional:true},
+  {id:"m10", bloque:"mutante", num:10, titulo:"Logan", anio:2017, tipo:"Película", adultos:true, nota:"Clasificación de adultos, decídanla ustedes"},
+  {id:"m11", bloque:"mutante", num:11, titulo:"Deadpool 2", anio:2018, tipo:"Película", adultos:true, nota:"Clasificación de adultos, decídanla ustedes"},
+  {id:"m12", bloque:"mutante", num:12, titulo:"X-Men: Dark Phoenix", anio:2019, tipo:"Película", opcional:true},
+  {id:"m13", bloque:"mutante", num:13, titulo:"Los nuevos mutantes", anio:2020, tipo:"Película", opcional:true}
+];
+const PERFILES = [
+  {id:"migmig", nombre:"Migmig", rol:"Papá"},
+  {id:"anabel", nombre:"Anabel", rol:"Mamá"},
+  {id:"mich",   nombre:"Mich",   rol:"Hija · 15"},
+  {id:"nat",    nombre:"Nat",    rol:"Hija · 13"}
+];
+</script>
+
+<!-- ============================================================
+     LÓGICA PURA (sin DOM): opera sobre el objeto de marcas.
+     marcas = { "tituloId|personaId": {vista:true, estrellas:5} }
+     ============================================================ -->
+<script id="logica">
+function claveMarca(tituloId, personaId){ return tituloId + "|" + personaId; }
+function marcaDe(marcas, tituloId, personaId){
+  return marcas[claveMarca(tituloId, personaId)] || {vista:false, estrellas:0};
+}
+function ponerMarca(marcas, tituloId, personaId, vista, estrellas){
+  estrellas = Math.max(0, Math.min(5, estrellas|0));
+  if (estrellas > 0) vista = true;
+  marcas[claveMarca(tituloId, personaId)] = {vista:!!vista, estrellas:estrellas};
+  return marcas[claveMarca(tituloId, personaId)];
+}
+function progresoPerfil(marcas, personaId, titulos){
+  var vistos = 0;
+  titulos.forEach(function(t){ if (marcaDe(marcas, t.id, personaId).vista) vistos++; });
+  return {vistos:vistos, total:titulos.length};
+}
+function progresoTotal(marcas, perfiles, titulos){
+  var vistos = 0, total = 0;
+  perfiles.forEach(function(p){
+    titulos.forEach(function(t){ total++; if (marcaDe(marcas, t.id, p.id).vista) vistos++; });
+  });
+  return {vistos:vistos, total:total};
+}
+function quienesVieron(marcas, tituloId, perfiles){
+  return perfiles.filter(function(p){ return marcaDe(marcas, tituloId, p.id).vista; })
+                 .map(function(p){ return p.id; });
+}
+function siguienteEnMaraton(marcas, perfiles, titulos){
+  for (var i = 0; i < titulos.length; i++){
+    if (quienesVieron(marcas, titulos[i].id, perfiles).length < perfiles.length) return titulos[i];
+  }
+  return null;
+}
+function promedioFamiliar(marcas, tituloId, perfiles){
+  var suma = 0, n = 0;
+  perfiles.forEach(function(p){
+    var m = marcaDe(marcas, tituloId, p.id);
+    if (m.estrellas > 0){ suma += m.estrellas; n++; }
+  });
+  return n ? {promedio:suma/n, votos:n} : null;
+}
+function marcasDesdeFilas(filas){
+  var marcas = {};
+  (filas || []).forEach(function(f){
+    marcas[claveMarca(f.titulo_id, f.persona)] = {
+      vista: f.vista === true || f.vista === "true" || f.vista === 1,
+      estrellas: Math.max(0, Math.min(5, parseInt(f.estrellas, 10) || 0))
+    };
+  });
+  return marcas;
+}
+</script>
+
+<!-- ============================================================
+     TRANSPORTE: lee/escribe contra el motor de Apps Script.
+     >>> PASO DEL DUEÑO AL DESPLEGAR: pegar aquí la URL /exec <<<
+     Mientras API_URL esté vacía, la página funciona en MODO LOCAL
+     (localStorage de ese teléfono) y lo avisa en pantalla: sirve
+     para probarla, pero las marcas NO se comparten entre cels.
+     En el banco de pruebas se puede inyectar un transporte falso
+     con window.TRANSPORTE_MARVEL = {cargar, guardar}.
+     ============================================================ -->
+<script id="transporte">
+const API_URL = "https://script.google.com/macros/s/AKfycbxIF-sJ96s8aJKvBg8uHNmi-iRSn_IQ180N-g500tyhlf8GJ2EE6TxO6sahlsMl7Al9DQ/exec"; // URL /exec de Apps Script (Marvel en familia — Motor, v2)
+
+function crearTransporte(fetchImpl){
+  var f = fetchImpl || (typeof fetch !== "undefined" ? fetch : null);
+  if (typeof window !== "undefined" && window.TRANSPORTE_MARVEL) return window.TRANSPORTE_MARVEL;
+  if (!API_URL){
+    var CLAVE_LOCAL = "marvel-familia-marcas-v1";
+    return {
+      modo: "local",
+      cargar: function(){
+        try { return Promise.resolve(JSON.parse(localStorage.getItem(CLAVE_LOCAL) || "{}")); }
+        catch(e){ return Promise.resolve({}); }
+      },
+      guardar: function(marcas, tituloId, personaId){
+        try { localStorage.setItem(CLAVE_LOCAL, JSON.stringify(marcas)); } catch(e){}
+        return Promise.resolve({ok:true, modo:"local"});
+      }
+    };
+  }
+  return {
+    modo: "remoto",
+    cargar: function(){
+      return f(API_URL, {method:"GET"})
+        .then(function(r){ return r.json(); })
+        .then(function(d){ return marcasDesdeFilas(d.marcas || []); });
+    },
+    guardar: function(marcas, tituloId, personaId){
+      var m = marcaDe(marcas, tituloId, personaId);
+      // text/plain a propósito: evita el preflight CORS de Apps Script.
+      return f(API_URL, {
+        method:"POST",
+        headers:{"Content-Type":"text/plain;charset=utf-8"},
+        body: JSON.stringify({titulo_id:tituloId, persona:personaId, vista:m.vista, estrellas:m.estrellas})
+      }).then(function(r){
+        // Con redirección de Apps Script la respuesta puede ser opaca;
+        // si no se puede leer, se da por guardado y el siguiente cargar confirma.
+        try { return r.json(); } catch(e){ return {ok:true}; }
+      });
+    }
+  };
+}
+</script>
+
+<!-- ============================================================
+     INTERFAZ (DOM)
+     ============================================================ -->
+<script id="interfaz">
+(function(){
+  var transporte = crearTransporte();
+  var TITULOS_UCM = TITULOS.filter(function(t){ return t.bloque !== "mutante"; });
+  var TITULOS_MUTANTES = TITULOS.filter(function(t){ return t.bloque === "mutante"; });
+  var marcas = {};
+  var perfilActual = "migmig";
+  try { perfilActual = localStorage.getItem("marvel-familia-perfil") || "migmig"; } catch(e){}
+  if (!PERFILES.some(function(p){ return p.id === perfilActual; })) perfilActual = "migmig";
+
+  var el = {
+    aviso: document.getElementById("aviso"),
+    perfiles: document.getElementById("perfiles"),
+    progresoTotal: document.getElementById("progreso-total"),
+    barraTotal: document.getElementById("barra-total"),
+    siguiente: document.getElementById("siguiente"),
+    lista: document.getElementById("lista"),
+    progresoMutante: document.getElementById("progreso-mutante"),
+    barraMutante: document.getElementById("barra-mutante"),
+    siguienteMutante: document.getElementById("siguiente-mutante"),
+    listaMutantes: document.getElementById("lista-mutantes")
+  };
+
+  function rotulo(t){ return t.bloque === "mutante" ? "M" + t.num : String(t.id); }
+  function metaTexto(t){
+    return t.bloque === "mutante"
+      ? t.anio + " · " + t.tipo + " · Saga Mutante (Fox)"
+      : t.anio + " · " + t.tipo + " · Fase " + t.fase;
+  }
+
+  function mostrarAviso(texto, esError){
+    el.aviso.textContent = texto;
+    el.aviso.className = "aviso visible" + (esError ? " aviso-error" : "");
+  }
+  function nombrePerfil(id){
+    var p = PERFILES.filter(function(x){ return x.id === id; })[0];
+    return p ? p.nombre : id;
+  }
+  function formatoPromedio(n){ return (Math.round(n*10)/10).toString().replace(".", ","); }
+
+  function pintarPerfiles(){
+    el.perfiles.innerHTML = "";
+    PERFILES.forEach(function(p){
+      var prog = progresoPerfil(marcas, p.id, TITULOS_UCM);
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "perfil" + (p.id === perfilActual ? " activo" : "");
+      b.innerHTML = "";
+      var n = document.createElement("span"); n.className = "nombre"; n.textContent = p.nombre;
+      var r = document.createElement("span"); r.className = "rol"; r.textContent = p.rol;
+      var m = document.createElement("span"); m.className = "mini"; m.textContent = prog.vistos + "/" + prog.total + " vistas";
+      b.appendChild(n); b.appendChild(r); b.appendChild(m);
+      b.addEventListener("click", function(){
+        perfilActual = p.id;
+        try { localStorage.setItem("marvel-familia-perfil", perfilActual); } catch(e){}
+        pintar();
+      });
+      el.perfiles.appendChild(b);
+    });
+    var tot = progresoTotal(marcas, PERFILES, TITULOS_UCM);
+    var pct = tot.total ? Math.round(100 * tot.vistos / tot.total) : 0;
+    el.progresoTotal.innerHTML = "";
+    el.progresoTotal.appendChild(document.createTextNode("Progreso familiar del UCM: "));
+    var fuerte = document.createElement("strong");
+    fuerte.textContent = tot.vistos + " de " + tot.total + " marcas · " + pct + "%";
+    el.progresoTotal.appendChild(fuerte);
+    el.barraTotal.style.width = pct + "%";
+    // Progreso del bloque mutante, contado aparte del principal
+    var totM = progresoTotal(marcas, PERFILES, TITULOS_MUTANTES);
+    var pctM = totM.total ? Math.round(100 * totM.vistos / totM.total) : 0;
+    el.progresoMutante.innerHTML = "";
+    el.progresoMutante.appendChild(document.createTextNode("Progreso familiar de la Saga Mutante: "));
+    var fuerteM = document.createElement("strong");
+    fuerteM.textContent = totM.vistos + " de " + totM.total + " marcas · " + pctM + "%";
+    el.progresoMutante.appendChild(fuerteM);
+    el.barraMutante.style.width = pctM + "%";
+  }
+
+  function botonVista(t, grande){
+    var mia = marcaDe(marcas, t.id, perfilActual);
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "boton-vista" + (mia.vista ? " marcada" : "");
+    if (!grande) { b.style.padding = "11px"; b.style.fontSize = "15px"; }
+    b.textContent = mia.vista ? "Vista · " + nombrePerfil(perfilActual) + " ✓" : "Ya la vi · " + nombrePerfil(perfilActual);
+    b.addEventListener("click", function(){ alternarVista(t); });
+    return b;
+  }
+
+  function pintarSiguienteEn(contenedor, titulos, textoFin){
+    contenedor.innerHTML = "";
+    var t = siguienteEnMaraton(marcas, PERFILES, titulos);
+    var caja = document.createElement("div"); caja.className = "siguiente";
+    if (!t){
+      var fin = document.createElement("div"); fin.className = "titulo";
+      fin.textContent = "¡Maratón completo!";
+      var fm = document.createElement("p"); fm.className = "meta";
+      fm.textContent = textoFin;
+      caja.appendChild(fin); caja.appendChild(fm); contenedor.appendChild(caja); return;
+    }
+    var titulo = document.createElement("div"); titulo.className = "titulo";
+    titulo.textContent = rotulo(t) + ". " + t.titulo;
+    var meta = document.createElement("div"); meta.className = "meta";
+    meta.textContent = metaTexto(t) + (t.opcional ? " · Opcional" : "");
+    var faltan = document.createElement("div"); faltan.className = "faltan";
+    PERFILES.forEach(function(p){
+      var vista = marcaDe(marcas, t.id, p.id).vista;
+      var chip = document.createElement("span");
+      chip.className = "chip" + (vista ? " vista" : "");
+      chip.textContent = p.nombre + (vista ? " · vista" : " · falta");
+      faltan.appendChild(chip);
+    });
+    caja.appendChild(titulo); caja.appendChild(meta); caja.appendChild(faltan);
+    caja.appendChild(botonVista(t, true));
+    contenedor.appendChild(caja);
+  }
+
+  function pintarSiguiente(){
+    pintarSiguienteEn(el.siguiente, TITULOS_UCM,
+      "Los cuatro vieron las " + TITULOS_UCM.length + " paradas del UCM. Listos para Secret Wars (2027).");
+    pintarSiguienteEn(el.siguienteMutante, TITULOS_MUTANTES,
+      "Los cuatro vieron las " + TITULOS_MUTANTES.length + " películas de la Saga Mutante. Desvío completo.");
+  }
+
+  function pintarTarjeta(t){
+    var tarjeta = document.createElement("div"); tarjeta.className = "tarjeta";
+    var h = document.createElement("p"); h.className = "titulo";
+    h.textContent = rotulo(t) + ". " + t.titulo;
+    if (t.opcional){
+      var e = document.createElement("span"); e.className = "etiqueta opcional"; e.textContent = "Opcional";
+      h.appendChild(e);
+    }
+    if (t.adultos){
+      var a = document.createElement("span"); a.className = "etiqueta adultos"; a.textContent = "Adultos";
+      h.appendChild(a);
+    }
+    tarjeta.appendChild(h);
+    var meta = document.createElement("div"); meta.className = "meta";
+    meta.textContent = metaTexto(t);
+    tarjeta.appendChild(meta);
+    if (t.nota){
+      var nota = document.createElement("p"); nota.className = "nota"; nota.textContent = t.nota;
+      tarjeta.appendChild(nota);
+    }
+    var faltan = document.createElement("div"); faltan.className = "faltan";
+    PERFILES.forEach(function(p){
+      var vista = marcaDe(marcas, t.id, p.id).vista;
+      var chip = document.createElement("span");
+      chip.className = "chip" + (vista ? " vista" : "");
+      chip.textContent = p.nombre + (vista ? " · vista" : " · falta");
+      faltan.appendChild(chip);
+    });
+    tarjeta.appendChild(faltan);
+
+    var mia = marcaDe(marcas, t.id, perfilActual);
+    var estrellas = document.createElement("div"); estrellas.className = "estrellas";
+    for (var i = 1; i <= 5; i++){
+      (function(n){
+        var s = document.createElement("button");
+        s.type = "button";
+        s.textContent = "★";
+        s.className = n <= mia.estrellas ? "encendida" : "";
+        s.setAttribute("aria-label", n + " estrellas de " + nombrePerfil(perfilActual));
+        s.addEventListener("click", function(){ calificar(t, n === mia.estrellas ? 0 : n); });
+        estrellas.appendChild(s);
+      })(i);
+    }
+    tarjeta.appendChild(estrellas);
+
+    var prom = promedioFamiliar(marcas, t.id, PERFILES);
+    var linea = document.createElement("div"); linea.className = "promedio";
+    if (prom){
+      linea.appendChild(document.createTextNode("Promedio familiar: "));
+      var fuerte = document.createElement("strong");
+      fuerte.textContent = "★ " + formatoPromedio(prom.promedio) + " (" + prom.votos + ")";
+      linea.appendChild(fuerte);
+    } else {
+      linea.textContent = "Sin calificaciones todavía";
+    }
+    tarjeta.appendChild(linea);
+    tarjeta.appendChild(botonVista(t, false));
+    return tarjeta;
+  }
+
+  function pintarLista(){
+    el.lista.innerHTML = "";
+    var faseActual = 0;
+    TITULOS_UCM.forEach(function(t){
+      if (t.fase !== faseActual){
+        faseActual = t.fase;
+        var h = document.createElement("div"); h.className = "fase-titulo";
+        h.textContent = "Fase " + faseActual + " ";
+        var saga = document.createElement("span");
+        saga.textContent = faseActual <= 3 ? "· Saga del Infinito" : "· Saga del Multiverso";
+        h.appendChild(saga);
+        el.lista.appendChild(h);
+      }
+      el.lista.appendChild(pintarTarjeta(t));
+    });
+    // Bloque mutante: su propia lista, sin encabezados de fase del UCM
+    el.listaMutantes.innerHTML = "";
+    var hm = document.createElement("div"); hm.className = "fase-titulo";
+    hm.textContent = "Saga Mutante (Fox) ";
+    var sub = document.createElement("span");
+    sub.textContent = "· M1–M13, en orden de estreno";
+    hm.appendChild(sub);
+    el.listaMutantes.appendChild(hm);
+    TITULOS_MUTANTES.forEach(function(t){
+      el.listaMutantes.appendChild(pintarTarjeta(t));
+    });
+  }
+
+  function pintar(){ pintarPerfiles(); pintarSiguiente(); pintarLista(); }
+
+  function guardar(t){
+    return transporte.guardar(marcas, t.id, perfilActual).catch(function(err){
+      mostrarAviso("No se pudo guardar la marca de «" + t.titulo + "». Revisa tu conexión y vuelve a intentarlo.", true);
+      return transporte.cargar().then(function(m){ marcas = m || {}; pintar(); });
+    });
+  }
+  function alternarVista(t){
+    var mia = marcaDe(marcas, t.id, perfilActual);
+    ponerMarca(marcas, t.id, perfilActual, !mia.vista, mia.vista ? 0 : mia.estrellas);
+    pintar();
+    guardar(t);
+  }
+  function calificar(t, n){
+    var mia = marcaDe(marcas, t.id, perfilActual);
+    ponerMarca(marcas, t.id, perfilActual, n > 0 ? true : mia.vista, n);
+    pintar();
+    guardar(t);
+  }
+
+  if (transporte.modo === "local"){
+    mostrarAviso("Modo local: el motor de datos aún no está conectado (falta la URL /exec en la página). Las marcas se guardan solo en este teléfono.");
+  }
+  transporte.cargar().then(function(m){
+    marcas = m || {};
+    pintar();
+  }).catch(function(){
+    mostrarAviso("No se pudo cargar el estado familiar. Revisa tu conexión y recarga la página.", true);
+    pintar();
+  });
+})();
+</script>
+</body>
+</html>
